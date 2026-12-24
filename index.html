@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="รายจ่าย">
+<title>รายจ่าย</title>
+<style>
+  * { box-sizing: border-box; font: 17px system-ui, sans-serif; }
+  :root { color-scheme: light; --bg: #fff; --fg: #111; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #121212; --fg: #eee; }
+  html, body { background: var(--bg); color: var(--fg); }
+  input[type=date] { -webkit-appearance: none; appearance: none; display: block;
+    min-width: 0; min-height: 52px; background: transparent; color: var(--fg); }
+  input::-webkit-date-and-time-value { text-align: center; }
+  #mode { float: right; width: auto; padding: 8px 12px; margin: 0;
+    background: transparent; color: var(--fg); }
+  body { margin: 0 auto; padding: 16px; max-width: 420px; }
+  #sum { font-size: 30px; font-weight: 700; margin: 4px 0 12px; }
+  input, select, button { width: 100%; padding: 13px; margin-bottom: 10px;
+    border: 1px solid #8886; border-radius: 10px; }
+  #amount { font-size: 28px; }
+  button { background: #0b6e4f; color: #fff; font-weight: 700; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; justify-content: space-between; gap: 12px;
+    align-items: center; padding: 10px 0; border-bottom: 1px solid #8884; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+  <button id="mode" type="button">🌙 มืด</button>
+  <div>ใช้ไปวันนี้</div>
+  <div id="day" style="font-size:40px;font-weight:700;margin-bottom:8px">…</div>
+  <div>ใช้ไปเดือนนี้</div>
+  <div id="sum">…</div>
+  <input id="amount" type="number" inputmode="decimal" step="0.01" placeholder="จำนวนเงิน">
+  <select id="category"></select>
+  <select id="payment"></select>
+  <input id="date" type="date">
+  <input id="note" placeholder="โน้ต (ไม่บังคับ)">
+  <button id="save" disabled>บันทึก</button>
+  <div id="msg"></div>
+  <h3>รายการล่าสุด</h3>
+  <div id="recent"></div>
+  <details id="setup" style="margin-top:20px">
+    <summary>ตั้งค่าการเชื่อมต่อ</summary>
+    <input id="url" placeholder="ลิงก์ Web app (ลงท้าย /exec)">
+    <input id="key" type="password" placeholder="รหัสลับ">
+    <button id="connect" type="button">เชื่อมต่อ</button>
+  </details>
+<script>
+  const $ = id => document.getElementById(id);
+  const baht = n => n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  let ready = false;
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  async function api(action, payload) {
+    // ส่งเป็นข้อความธรรมดา เพื่อไม่ให้เบราว์เซอร์ส่งคำขอ preflight ที่ Apps Script ไม่รองรับ
+    const res = await fetch(store.get('url'), {
+      method: 'POST',
+      body: JSON.stringify({ key: store.get('key'), action, payload })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error);
+    return json.data;
+  }
+
+  function paint(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('mode').textContent = theme === 'dark' ? '☀️ สว่าง' : '🌙 มืด';
+  }
+  let chosen = null;
+  paint(store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('mode').onclick = () => {
+    chosen = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    paint(chosen);
+    store.set('theme', chosen);
+  };
+
+  function fill(id, list) {
+    list.forEach(v => $(id).add(new Option(v, v)));
+  }
+  function show(data) {
+    if (!ready) {
+      fill('category', data.categories);
+      fill('payment', data.payments);
+      ready = true;
+    }
+    if (!$('date').value || !$('amount').value) $('date').value = data.today;
+    $('day').textContent = baht(data.todayTotal) + ' ฿';
+    $('sum').textContent = baht(data.total) + ' / ' + baht(data.budget) + ' ฿';
+    $('recent').replaceChildren(...data.recent.map(r => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const left = document.createElement('span');
+      left.textContent = r.date + ' ' + r.category + (r.note ? ' · ' + r.note : '');
+      const right = document.createElement('b');
+      right.textContent = baht(r.amount) + ' ฿';
+      left.style.flex = '1';
+      const del = document.createElement('button');
+      del.textContent = 'ลบ';
+      del.style.cssText = 'width:auto;margin:0;padding:4px 10px;background:#b3261e';
+      del.onclick = () => {
+        if (!confirm('ลบ ' + left.textContent + ' ' + right.textContent + ' ?')) return;
+        del.disabled = true;
+        $('msg').textContent = 'กำลังลบ…';
+        api('delete', r.id).then(d => {
+          show(d);
+          $('msg').textContent = 'ลบแล้ว ✓';
+        }).catch(e => { del.disabled = false; fail(e); });
+      };
+      row.append(left, right, del);
+      return row;
+    }));
+    $('save').disabled = false;
+  }
+  function fail(e) {
+    $('msg').textContent = 'ผิดพลาด: ' + e.message;
+    $('save').disabled = !ready;
+  }
+  $('save').onclick = () => {
+    if (!(Number($('amount').value) > 0)) { $('msg').textContent = 'ใส่จำนวนเงินก่อน'; return; }
+    if (!$('date').value) { $('msg').textContent = 'เลือกวันที่ก่อน'; return; }
+    $('save').disabled = true;
+    $('msg').textContent = 'กำลังบันทึก…';
+    const e = {};
+    ['amount', 'category', 'payment', 'date', 'note'].forEach(k => e[k] = $(k).value);
+    api('add', e).then(data => {
+      $('amount').value = $('note').value = '';
+      show(data);
+      $('msg').textContent = 'บันทึกแล้ว ✓';
+    }).catch(fail);
+  };
+  const load = () => api('get').then(d => {
+    show(d);
+    $('msg').textContent = '';
+    $('setup').open = false;
+  }).catch(fail);
+  $('connect').onclick = () => {
+    store.set('url', $('url').value.trim());
+    store.set('key', $('key').value.trim());
+    $('msg').textContent = 'กำลังเชื่อมต่อ…';
+    load();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && ready && !$('save').disabled) load();
+  });
+  if (store.get('url') && store.get('key')) load();
+  else $('setup').open = true;
+</script>
+</body>
+</html>
