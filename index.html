@@ -1,344 +1,512 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="รายจ่าย">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
-<title>รายจ่าย</title>
+<title>สมุดสะสม BTC</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; --bg: #eef4f0; --card: #fff; --fg: #14241d; --mute: #5d6f66;
-    --green: #0b6e4f; --gold: #ffc933; }
-  :root[data-theme="dark"] { color-scheme: dark; --bg: #0e1613; --card: #1a2521; --fg: #edf5f1; --mute: #9db0a7; }
-  * { box-sizing: border-box; margin: 0; font: 16px -apple-system, system-ui, sans-serif;
-    -webkit-tap-highlight-color: transparent; }
-  html, body { background: var(--bg); color: var(--fg); }
-  body { max-width: 430px; margin: 0 auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 52px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); }
-  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0;
-    height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 10; }
-  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-  header img { width: 44px; height: 44px; border-radius: 14px; }
-  header b { flex: 1; font-size: 20px; font-weight: 700; }
-  button { border: 0; cursor: pointer; color: var(--fg); background: var(--card);
-    transition: transform .12s, background .2s; }
-  button:active { transform: scale(.96); }
-  button:disabled { opacity: .5; }
-  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-  #mode { padding: 10px 14px; border-radius: 99px; font-size: 14px; background: #000; color: #fff; }
-  :root[data-theme="dark"] #mode { background: #fff; color: #000; }
-  .hero { background: var(--green); border-radius: 26px; padding: 22px; margin-bottom: 14px; }
-  .hero * { color: #fff; }
-  #day { font-size: 52px; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 14px; }
-  #sum { font-size: 18px; font-weight: 700; }
-  .track { height: 10px; border-radius: 9px; background: #0004; margin-top: 10px; overflow: hidden; }
-  #bar { height: 100%; width: 0; background: var(--gold); transition: width .5s; }
-  .card { background: var(--card); border-radius: 26px; padding: 16px; }
-  input, select { width: 100%; height: 50px; padding: 0 14px; margin-bottom: 10px; color: var(--fg);
-    background: var(--bg); border: 0; border-radius: 14px; }
-  #amount { height: 72px; font-size: 34px; font-weight: 700; text-align: center; }
-  input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; }
-  input::-webkit-date-and-time-value { text-align: center; }
-  #category { display: none; }
-  #chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  #chips button { padding: 10px 14px; border-radius: 99px; background: var(--bg); }
-  #chips button[aria-pressed="true"] { background: var(--gold); color: #3b2a00; font-weight: 700; }
-  #save, #connect { width: 100%; height: 56px; border-radius: 18px; background: var(--green);
-    color: #fff; font-size: 18px; font-weight: 700; }
-  #msg { min-height: 24px; text-align: center; padding: 8px 0; color: var(--mute); }
-  h3 { font-size: 17px; font-weight: 700; margin: 4px 4px 10px; }
-  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 8px;
-    background: var(--card); border-radius: 18px; overflow-wrap: anywhere; }
-  .row b { font-weight: 700; white-space: nowrap; }
-  .del { padding: 8px 12px; border-radius: 99px; background: var(--bg); color: #d64533; font-size: 14px; }
-  summary { margin: 18px 4px 10px; color: var(--mute); }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-  nav { display: flex; gap: 6px; margin-bottom: 14px; }
-  nav button { flex: 1; height: 42px; border-radius: 99px; }
-  nav button[aria-selected="true"] { background: var(--green); color: #fff; font-weight: 700; }
-  [hidden] { display: none !important; }
-  .row span { flex: 1; min-width: 0; }
-  .row { gap: 8px; }
-  .sort { height: 44px; background: var(--card); }
-  label { display: block; margin: 4px 2px; color: var(--mute); }
-  dialog { margin: auto; width: min(92vw, 400px); border: 0; border-radius: 24px; padding: 18px;
-    background: var(--card); color: var(--fg); }
-  dialog::backdrop { background: #0008; }
-  #cancel { width: 100%; height: 48px; margin-top: 8px; border-radius: 18px; background: var(--bg); }
-  #update, #saveBudget { width: 100%; height: 54px; border-radius: 18px; background: var(--green);
-    color: #fff; font-weight: 700; }
-  .used { font-size: 14px; margin: -2px 4px 0; }
-  .mini { height: 8px; border-radius: 9px; background: var(--bg); margin: 6px 0 16px; overflow: hidden; }
-  .mini div { height: 100%; }
+:root{color-scheme:light;--bg:#f7f5f2;--card:#fff;--ink:#1c1917;--mute:#78716c;--line:#e9e4dd;--acc:#f7931a;--up:#07875a;--down:#d1344f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f0e0d;--card:#1c1a18;--ink:#f7f3ee;--mute:#a8a099;--line:#302c28;--up:#48d39f;--down:#ff7a8f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f0e0d;--card:#1c1a18;--ink:#f7f3ee;--mute:#a8a099;--line:#302c28;--up:#48d39f;--down:#ff7a8f}
+:root{--g1:#ffb54d;--g2:#f7931a;--g3:#e27a06}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Thai',system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 0;font-variant-numeric:tabular-nums}
+main{max-width:480px;margin:auto;padding:28px 0 calc(96px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:600}
+.brand{display:flex;align-items:center;gap:8px}
+.coin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font-size:1.3rem}
+small{color:var(--mute)}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;min-width:0}
+button{cursor:pointer;transition:transform .12s,background .2s}button:active{transform:scale(.97)}
+.seg{display:flex;background:var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;border-radius:99px;background:none;padding:4px 14px;font-size:.85rem}
+.seg .on{background:var(--card);font-weight:600}
+.hero{background:linear-gradient(145deg,var(--g1),var(--g2) 55%,var(--g3));color:#231705;border-radius:26px;padding:22px 20px;position:relative;overflow:hidden;box-shadow:0 14px 30px -14px var(--g2)}
+.hero::after{content:'₿';position:absolute;right:-8px;top:-50px;font-size:12rem;font-weight:600;opacity:.13;transform:rotate(14deg);pointer-events:none}
+#price{font-size:clamp(2rem,10.5vw,2.8rem);font-weight:600;margin:2px 0;white-space:nowrap;letter-spacing:-.02em}
+.hero small{color:#231705}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:12px}
+#value{display:block;font-size:2rem}
+#pl{display:block;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.grid .card{margin:0;padding:14px}.grid b{display:block;font-size:.98rem;overflow-wrap:anywhere}
+.up{color:var(--up)}.down{color:var(--down)}
+h2{font-size:1.15rem;margin:20px 4px 0}
+label{display:block;margin-top:12px;color:var(--mute);font-size:.85rem}
+label input,label select{margin-top:4px;min-height:50px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.drop{display:block;text-align:center;border:2px dashed var(--acc);border-radius:18px;padding:18px;color:var(--ink);font-size:1rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.main{background:var(--acc);color:#231705;border:0;font-weight:600;margin-top:18px;min-height:52px}
+#ocr{display:block;white-space:pre-line;margin-top:8px}
+img{display:block;max-width:100%;max-height:200px;margin:10px auto;border-radius:12px}
+.month{margin:16px 4px 6px;color:var(--mute);font-size:.85rem}
+.tx{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--bg);font-weight:600}
+.tx .mid{flex:1;min-width:0}.tx small{display:block}
+.tx .end{text-align:right;font-weight:600}
+.tx button{width:auto;border:0;background:none;color:var(--mute);padding:8px 4px;flex:none}
+#more{margin-top:4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+nav button{border:0}nav .on{background:var(--acc);color:#231705;font-weight:600}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px;border-radius:14px;text-align:center}
+#msg:empty{display:none}
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.card .seg{margin-top:8px}.card .seg button{flex:1;padding:8px}
+#deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#deco span{position:absolute;top:-30px;animation:fall 7s linear infinite}
+@keyframes fall{to{transform:translateY(240px) rotate(200deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#deco{display:none}}
+nav button{padding:10px 2px;font-size:.85rem}
+#chart .seg button{flex:1;padding:6px 0}
+.box{height:300px;margin-top:8px}#rsiBox{height:150px}
+#chart .card{padding:12px}#div p{margin:6px 0}
+#chart .tfs{display:grid;grid-template-columns:repeat(5,1fr);border-radius:18px;margin:0}
 </style>
 </head>
 <body>
-  <header><img src="icon.png" alt=""><b>รายจ่าย</b><button id="mode" type="button">🌙 มืด</button></header>
-  <nav>
-    <button type="button" data-tab="home" aria-selected="true">บันทึก</button>
-    <button type="button" data-tab="all" aria-selected="false">ทั้งหมด</button>
-    <button type="button" data-tab="plan" aria-selected="false">งบ</button>
-  </nav>
-  <div id="msg" role="status"></div>
-  <main id="home">
-    <section class="hero">
-      <div>ใช้ไปวันนี้</div><div id="day">…</div>
-      <div id="period">ใช้ไปรอบนี้</div><div id="sum">…</div>
-      <div class="track"><div id="bar"></div></div>
-    </section>
-    <section class="card" style="margin-bottom:18px">
-      <input id="amount" type="number" inputmode="decimal" step="0.01" placeholder="0 ฿" aria-label="จำนวนเงิน">
-      <div id="chips"></div>
-      <select id="category"></select>
-      <select id="payment" aria-label="วิธีจ่าย"></select>
-      <input id="date" type="date" aria-label="วันที่">
-      <input id="note" placeholder="โน้ต (ไม่บังคับ)">
-      <button id="save" type="button" disabled>บันทึก</button>
-    </section>
-    <h3>รายการล่าสุด</h3>
-    <select class="sort" aria-label="เรียงลำดับ"></select>
-    <div id="recent"></div>
-  </main>
-  <main id="all" hidden>
-    <h3 id="count">ทั้งหมด</h3>
-    <select class="sort" aria-label="เรียงลำดับ"></select>
-    <div id="list"></div>
-  </main>
-  <main id="plan" hidden>
-    <section class="card">
-      <h3 id="planTotal">งบทั้งเดือน</h3>
-      <div id="cycleText" style="margin:0 4px 12px;color:var(--mute)"></div>
-      <div id="budgets"></div>
-      <button id="saveBudget" type="button">บันทึกงบ</button>
-    </section>
-  </main>
-  <dialog id="editor">
-    <h3>แก้ไขรายการ</h3>
-    <input id="eAmount" type="number" inputmode="decimal" step="0.01" aria-label="จำนวนเงิน">
-    <select id="eCategory" aria-label="หมวดหมู่" style="display:block"></select>
-    <select id="ePayment" aria-label="วิธีจ่าย"></select>
-    <input id="eDate" type="date" aria-label="วันที่">
-    <input id="eNote" placeholder="โน้ต">
-    <button id="update" type="button">บันทึกการแก้ไข</button>
-    <button id="cancel" type="button">ยกเลิก</button>
-    <div id="eMsg" role="status"></div>
-  </dialog>
-  <details id="setup">
-    <summary>ตั้งค่าการเชื่อมต่อ</summary>
-    <input id="url" placeholder="ลิงก์ Web app (ลงท้าย /exec)">
-    <input id="key" type="password" placeholder="รหัสลับ">
-    <button id="connect" type="button">เชื่อมต่อ</button>
-  </details>
+<main>
+<header><div class="brand"><span class="coin">₿</span><span>สมุดสะสม BTC</span></div>
+<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div></header>
+
+<div id="home" class="page">
+<div class="hero"><div id="deco" aria-hidden="true"></div><b id="greet"></b><div>ราคา Bitcoin <span id="arrow"></span></div><p id="price">–</p><small id="status">กำลังเชื่อมต่อ…</small></div>
+<div class="card"><small>มูลค่าพอร์ตของคุณ</small><b id="value"></b><span id="pl"></span><small>กำไร/ขาดทุนที่ยังไม่ขาย</small></div>
+<div class="grid">
+<div class="card"><small>BTC ที่ถือ</small><b id="held"></b></div>
+<div class="card"><small>เงินลงทุนคงเหลือ</small><b id="cost"></b></div>
+<div class="card"><small>ต้นทุนเฉลี่ยต่อ BTC</small><b id="avg"></b></div>
+<div class="card"><small>กำไร/ขาดทุนที่ขายแล้ว</small><b id="real"></b></div>
+</div></div>
+
+<div id="add" class="page" hidden>
+<div class="card">
+<label class="drop">📷 เลือกรูปสลิป<br><small>เลือกได้หลายรูป แอพจะกรอกข้อมูลให้</small><input id="file" type="file" accept="image/*" multiple></label>
+<img id="prev" hidden alt="รูปสลิป">
+<small id="ocr"></small>
+<label>ประเภท<select id="type"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
+<label>วันที่ทำรายการ<input id="date" type="date"></label>
+<label>จำนวน BTC<input id="btc" inputmode="decimal" placeholder="0.00000000"></label>
+<label>สกุลเงิน<select id="cur"><option>THB</option><option>USD</option></select></label>
+<label>ยอดเงินรวมค่าธรรมเนียม<input id="amt" inputmode="decimal" placeholder="0.00"></label>
+<label>อัตราแลกเปลี่ยน (บาทต่อ 1 USD)<input id="fx" inputmode="decimal"></label>
+<button class="main" id="save">บันทึกรายการ</button>
+</div></div>
+
+<div id="history" class="page" hidden>
+<h2>ประวัติรายการ</h2>
+<div id="list"></div>
+<button id="more">ดูเพิ่มเติม</button>
+<div class="card"><button id="exp">สำรองข้อมูล</button><label>นำเข้าหรือกู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label></div>
+</div>
+<div id="chart" class="page" hidden>
+<div class="seg tfs" id="tf"><button data-v="1m">M1</button><button data-v="2m">M2</button><button data-v="3m">M3</button><button data-v="4m">M4</button><button data-v="5m">M5</button><button data-v="6m">M6</button><button data-v="10m">M10</button><button data-v="12m">M12</button><button data-v="15m">M15</button><button data-v="20m">M20</button><button data-v="30m">M30</button><button data-v="1h">H1</button><button data-v="4h">H4</button><button data-v="1d">D1</button><button data-v="1w">W1</button></div>
+<div class="card"><small id="cinfo">BTC/USDT · Binance</small><div id="priceBox" class="box"></div><small>RSI (14)</small><div id="rsiBox" class="box"></div></div>
+<div class="card"><b>เตือน Divergence</b><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div><small>วิธีตรวจ</small><div class="seg" id="dmode"><button data-v="swing">ยอด/ก้น</button><button data-v="pair">2 แท่งติดกัน</button></div><div id="div"></div></div>
+</div>
+<div id="set" class="page" hidden>
+<div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
+<div id="login" hidden><label>อีเมล<input id="email" type="email" autocomplete="username"></label>
+<label>รหัสผ่าน (อย่างน้อย 6 ตัว)<input id="pass" type="password" autocomplete="current-password"></label>
+<button class="main" id="signin">เข้าสู่ระบบ</button><p><button id="signup">สมัครบัญชีใหม่</button></p></div>
+<button id="signout" hidden>ออกจากระบบ</button></div>
+<div class="card"><b>โหมดหน้าจอ</b><div class="seg" id="mode"><button data-v="auto">อัตโนมัติ</button><button data-v="light">สว่าง</button><button data-v="dark">มืด</button></div></div>
+<div class="card"><b>ตกแต่งตามเทศกาล</b><div class="seg" id="fest"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div></div>
+</div>
+<div id="msg" role="status"></div>
+</main>
+<nav><button data-p="home" class="on">ภาพรวม</button><button data-p="add">＋ เพิ่ม</button><button data-p="chart">กราฟ</button><button data-p="history">ประวัติ</button><button data-p="set">ตั้งค่า</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="firebase-config.js"></script>
 <script>
-  const $ = id => document.getElementById(id);
-  const baht = n => n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
-  const icons = { 'อาหาร': '🍜', 'เดินทาง': '🚌', 'ที่พัก/ค่าน้ำไฟ': '🏠', 'ของใช้': '🧴', 'สุขภาพ': '💊', 'บันเทิง': '🎬' };
-  const store = {
-    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
-  };
-  const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
-  const sorts = [...document.querySelectorAll('.sort')];
-  let data = null, busy = false, editing = null, dirty = false;
+const $=id=>document.getElementById(id),KEY='btc-tx';
+let cur='THB',px={},fx=0,last={},tx=[];
+try{tx=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+let ref=null,ready=false;
+const store=()=>{if(!put(KEY,JSON.stringify(tx)))$('msg').textContent='บันทึกลงเครื่องไม่ได้ กรุณาสำรองข้อมูล';put('btc-dirty','1');push()};
+function push(){
+  if(!ref||!ready)return;
+  const data=JSON.stringify(tx);
+  ref.set({data}).then(()=>{if(data===JSON.stringify(tx))put('btc-dirty','')}).catch(()=>$('msg').textContent='ซิงก์ขึ้นคลาวด์ไม่สำเร็จ');
+}
+const money=n=>n.toLocaleString('th-TH',{style:'currency',currency:cur,maximumFractionDigits:2});
 
-  function paint(theme) {
-    document.documentElement.dataset.theme = theme;
-    $('mode').textContent = theme === 'dark' ? '☀️ สว่าง' : '🌙 มืด';
-  }
-  paint(store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  $('mode').onclick = () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    paint(next); store.set('theme', next);
-  };
-
-  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
-    document.querySelectorAll('main').forEach(m => m.hidden = m.id !== b.dataset.tab);
-    $('msg').textContent = '';
+function render(){
+  const p=px[cur];
+  $('bTHB').className=cur=='THB'?'on':'';$('bUSD').className=cur=='USD'?'on':'';
+  const age=last[cur]?Math.round((Date.now()-last[cur].t)/1000):null;
+  $('status').textContent=age===null?'กำลังเชื่อมต่อ…':`${last[cur].src} · อัปเดต ${age} วินาทีที่แล้ว`+(age>90?' (ราคาอาจเก่า)':'');
+  let held=0,cost=0,real=0;
+  [...tx].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))||a.id-b.id).forEach(t=>{
+    const v=t[cur];
+    if(t.type=='buy'){held+=t.btc;cost+=v}
+    else if(t.type=='fee'){held-=t.btc}
+    else{const c=held?cost*Math.min(t.btc,held)/held:0;real+=v-c;cost-=c;held=Math.max(0,held-t.btc)}
   });
+  if(held<1e-9){held=0;cost=0}
+  $('held').textContent=held.toFixed(8)+' BTC';
+  $('cost').textContent=money(cost);
+  $('avg').textContent=held?money(cost/held):'–';
+  $('value').textContent=p?money(held*p):'–';
+  const pl=p&&held?held*p-cost:null,el=$('pl');
+  el.textContent=pl===null?'–':`${pl>=0?'+':''}${money(pl)} (${(pl/cost*100).toFixed(2)}%)`;
+  el.className=pl===null?'':pl>=0?'up':'down';
+  $('real').textContent=money(real);$('real').className=real<0?'down':'up';
+}
+let limit=30;
+function list(){
+  const all=[...tx].sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')));
+  const el=(tag,cls,text)=>Object.assign(document.createElement(tag),{className:cls||'',textContent:text||''});
+  const day=(d,o)=>new Date(d+'T00:00').toLocaleDateString('th-TH',o);
+  const out=[];let month='';
+  for(const t of all.slice(0,limit)){
+    if(t.date.slice(0,7)!==month){month=t.date.slice(0,7);out.push(el('div','month',day(t.date,{month:'long',year:'numeric'})))}
+    const fee=t.type=='fee',buy=t.type=='buy';
+    const row=el('div','tx'),mid=el('div','mid'),end=el('div','end');
+    mid.append(el('b','',fee?'ค่าโอน':buy?'ซื้อ':'ขาย'),el('small','',day(t.date,{day:'numeric',month:'short'})));
+    end.append(el('div',buy?'up':'down',(buy?'+':'−')+t.btc.toFixed(8)),el('small','',fee?'BTC':t.amt.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+t.cur));
+    const b=el('button','','✕');b.ariaLabel='ลบรายการ';
+    let armed=false;
+    b.onclick=()=>{if(!armed){armed=true;b.textContent='ยืนยันลบ';b.className='down';return}tx=tx.filter(x=>x.id!==t.id);store();list();render()};
+    row.append(el('span','ic '+(buy?'up':'down'),fee?'⇄':buy?'↓':'↑'),mid,end,b);
+    out.push(row);
+  }
+  if(!all.length)out.push(el('p','month','ยังไม่มีรายการ แตะ “＋ เพิ่ม” เพื่อเริ่มบันทึก'));
+  $('list').replaceChildren(...out);
+  $('more').hidden=all.length<=limit;
+}
+$('more').onclick=()=>{limit+=30;list()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.page').forEach(x=>x.hidden=x.id!==b.dataset.p);
+  document.querySelectorAll('nav button').forEach(x=>x.className=x===b?'on':'');
+  scrollTo(0,0);
+});
+let toast;
+new MutationObserver(()=>{clearTimeout(toast);toast=setTimeout(()=>$('msg').textContent='',4000)}).observe($('msg'),{childList:true});
+function setPx(c,v,src){v=+v;if(v>0){px[c]=v;last[c]={t:Date.now(),src}}}
+function socket(url,fn){
+  const w=new WebSocket(url);
+  w.onmessage=e=>{try{fn(JSON.parse(e.data))}catch(_){}};
+  w.onclose=()=>setTimeout(()=>socket(url,fn),5000);
+}
+socket('wss://stream.binance.com:9443/ws/btcusdt@aggTrade',d=>{setPx('USD',d.p,'Binance (BTC/USDT)');window.onTrade&&onTrade(+d.p,d.T)});
+socket('wss://api.bitkub.com/websocket-api/market.ticker.thb_btc',d=>setPx('THB',d.last,'Bitkub'));
+async function gecko(){
+  try{
+    const b=(await(await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,thb')).json()).bitcoin;
+    fx=b.thb/b.usd;
+    if(!$('fx').value)$('fx').value=fx.toFixed(2);
+    for(const c of ['THB','USD'])if(!last[c]||Date.now()-last[c].t>30000)setPx(c,b[c.toLowerCase()],'CoinGecko');
+  }catch(e){}
+}
+gecko();setInterval(gecko,60000);setInterval(render,250);
 
-  sorts.forEach(s => {
-    s.add(new Option('เรียงตามวันที่', 'date'));
-    s.add(new Option('เรียงตามลำดับการบันทึก', 'saved'));
-    s.value = store.get('sort') || 'date';
-    s.onchange = () => {
-      store.set('sort', s.value);
-      sorts.forEach(x => x.value = s.value);
-      if (data) lists();
-    };
+let shown=0,shownCur='',goal=0;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function run(){
+  const p=px[cur];
+  if(!p){$('price').textContent='–';$('arrow').textContent='';shownCur=''}
+  else{
+    if(shownCur!==cur){shown=goal=p;shownCur=cur;$('arrow').textContent=''}
+    if(p!==goal){$('arrow').textContent=p>goal?'▲':'▼';goal=p}
+    shown=still||Math.abs(p-shown)<.01?p:shown+(p-shown)*.4;
+    const t=shown.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const v=(cur=='THB'?'฿':'$')+t;
+    if($('price').textContent!==v)$('price').textContent=v;
+  }
+  requestAnimationFrame(run);
+}
+run();
+const c=document.createElement('canvas');c.width=c.height=180;
+const g=c.getContext('2d');g.fillStyle='#f7931a';g.fillRect(0,0,180,180);
+g.fillStyle='#fff';g.font='bold 130px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('₿',90,96);
+for(const rel of ['apple-touch-icon','icon'])document.head.append(Object.assign(document.createElement('link'),{rel,href:c.toDataURL()}));
+
+$('bTHB').onclick=()=>{cur='THB';render()};$('bUSD').onclick=()=>{cur='USD';render()};
+const today=()=>new Date().toLocaleDateString('sv');
+$('date').value=today();
+
+function parseSlip(text){
+  const s=text.replace(/,/g,'');
+  const btc=(s.match(/\+?\s*(\d+\.\d{8})(?!\d)/)||[])[1];
+  const price=(s.match(/(\d+\.\d{2})\s*THB\s*\/\s*BTC/i)||[])[1];
+  let amt;
+  if(btc&&price){
+    const est=btc*price;
+    amt=(s.match(/\d+\.\d{2}(?!\d)/g)||[]).filter(v=>Math.abs(v-est)<=est*.01+.05)
+      .sort((x,y)=>Math.abs(x-est)-Math.abs(y-est))[0];
+  }
+  const d=s.match(/(\d{2})\/(\d{2})\/(20\d{2})(?:\D{1,5}(\d{2}:\d{2}:\d{2}))?/);
+  return {btc,amt,date:d&&`${d[3]}-${d[2]}-${d[1]}`,time:d&&d[4],type:/ขาย|^\s*-\s*0\./m.test(s)?'sell':'buy'};
+}
+async function fxOn(date){
+  $('fx').value='';
+  try{
+    const j=await(await fetch(`https://api.frankfurter.dev/v1/${date}?base=USD&symbols=THB`)).json();
+    if($('date').value===date)$('fx').value=j.rates.THB.toFixed(2);
+  }catch(e){$('msg').textContent='ดึงอัตราแลกเปลี่ยนของวันนั้นไม่ได้ กรุณากรอกเอง'}
+}
+$('date').onchange=()=>fxOn($('date').value);
+let queue=[],time='';
+async function readNext(){
+  const f=queue.shift();if(!f)return;
+  $('prev').src=URL.createObjectURL(f);$('prev').hidden=false;
+  ['btc','amt'].forEach(i=>$(i).value='');time='';
+  $('ocr').textContent='กำลังอ่านสลิป…';
+  try{
+    const {data}=await Tesseract.recognize(f,'eng+tha');
+    const r=parseSlip(data.text);
+    $('btc').value=r.btc||'';$('amt').value=r.amt||'';$('cur').value='THB';
+    $('type').value=r.type;time=r.time||'';
+    $('date').value=r.date||'';if(r.date)await fxOn(r.date);
+    const day=r.date?new Date(r.date+'T00:00').toLocaleDateString('th-TH',{dateStyle:'medium'}):'อ่านไม่ได้';
+    $('ocr').textContent=`อ่านจากสลิป\nวันที่ซื้อ/ขาย: ${day} ${r.time||''}\nยอดเงิน: ${r.amt?r.amt+' THB':'อ่านไม่ได้'}\n`+(r.btc&&r.amt&&r.date?'ตรวจตัวเลขก่อนบันทึก':'บางช่องอ่านไม่ได้ กรุณากรอกเอง')+(queue.length?` · เหลืออีก ${queue.length} รูป`:'');
+  }catch(e){$('ocr').textContent='อ่านรูปไม่ได้ กรุณากรอกเอง'}
+}
+$('file').onchange=e=>{queue=[...e.target.files];readNext()};
+$('save').onclick=()=>{
+  const n=id=>parseFloat($(id).value.replace(/,/g,''));
+  const btc=n('btc'),amt=n('amt'),r=n('fx'),c=$('cur').value;
+  if(!(btc>0&&amt>0&&r>0)||!$('date').value){$('msg').textContent='กรอกวันที่ จำนวน BTC ยอดเงิน และอัตราแลกเปลี่ยนให้ครบ';return}
+  if(time&&tx.some(t=>t.date===$('date').value&&t.time===time&&t.btc===btc)){$('msg').textContent='รายการนี้บันทึกไว้แล้ว';time='';['btc','amt'].forEach(i=>$(i).value='');readNext();return}
+  tx.push({time,id:Date.now(),type:$('type').value,date:$('date').value,btc,amt,cur:c,THB:c=='THB'?amt:amt*r,USD:c=='USD'?amt:amt/r});
+  store();list();render();
+  $('msg').textContent='บันทึกแล้ว';
+  ['btc','amt'].forEach(i=>$(i).value='');time='';$('prev').hidden=true;$('ocr').textContent='';
+  if(queue.length)readNext();else $('file').value='';
+};
+$('exp').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(tx)],{type:'application/json'}));
+  a.download=`btc-backup-${today()}.json`;a.click();
+};
+async function addUsd(items){
+  const need=items.filter(t=>!(t.type=='fee'||t.USD>0));
+  if(need.length){
+    const days=need.map(t=>t.date).sort();
+    const from=new Date(Date.parse(days[0])-7*864e5).toISOString().slice(0,10);
+    const j=await(await fetch(`https://api.frankfurter.dev/v1/${from}..${days.at(-1)}?base=USD&symbols=THB`)).json();
+    const keys=Object.keys(j.rates).sort();
+    for(const t of need){
+      const k=keys.filter(k=>k<=t.date).at(-1);
+      t.USD=t.THB/j.rates[k].THB;
+    }
+  }
+  items.forEach(t=>{if(t.type=='fee')t.USD=0});
+}
+$('imp').onchange=async e=>{
+  try{
+    $('msg').textContent='กำลังนำเข้า…';
+    const j=JSON.parse(await e.target.files[0].text());
+    const d=Array.isArray(j)?j:j.tx;
+    if(!d.every(t=>t.date&&t.btc>0&&(t.type=='fee'||t.THB>0)))throw 0;
+    await addUsd(d);
+    const keep=j.through?tx.filter(t=>t.date>j.through):tx;
+    const have=new Set(keep.map(t=>t.id));
+    tx=[...keep,...d.filter(t=>!have.has(t.id))];store();list();render();
+    $('msg').textContent=`นำเข้าแล้ว ${d.length} รายการ`;
+  }catch(err){$('msg').textContent='นำเข้าไม่สำเร็จ ตรวจไฟล์และอินเทอร์เน็ตแล้วลองใหม่'}
+  e.target.value='';
+};
+list();render();
+
+const FESTS=[
+ ['12-20','12-26','สุขสันต์วันคริสต์มาส',['🎄','❄️','🎁'],['#ff8a80','#e5484d','#a4161a']],
+ ['12-27','12-31','สวัสดีปีใหม่',['🎉','✨','🎆'],['#ffe08a','#f5b820','#c98a00']],
+ ['01-01','01-05','สวัสดีปีใหม่',['🎉','✨','🎆'],['#ffe08a','#f5b820','#c98a00']],
+ ['02-13','02-14','สุขสันต์วันวาเลนไทน์',['💖','🌹'],['#ffb3c7','#ff6b95','#d9366b']],
+ ['04-12','04-16','สุขสันต์วันสงกรานต์',['💦','🌼'],['#9be7ff','#38bdf8','#0284c7']],
+ ['05-22','05-22','Bitcoin Pizza Day',['🍕'],null],
+ ['10-25','10-31','สุขสันต์วันฮาโลวีน',['🎃','🦇'],['#c4a1ff','#9d6bf0','#6d35c9']]];
+const LUNAR={'2027-02-06':'ตรุษจีน','2028-01-26':'ตรุษจีน','2029-02-13':'ตรุษจีน','2027-11-13':'ลอยกระทง'};
+let decoKey;
+function festive(){
+  const d=today(),md=d.slice(5);
+  let f=get('btc-fest')==='off'?null:FESTS.find(x=>md>=x[0]&&md<=x[1]);
+  if(get('btc-fest')!=='off'&&LUNAR[d])f=LUNAR[d]=='ตรุษจีน'?[0,0,'สุขสันต์วันตรุษจีน',['🧧','🏮'],['#ff9e7a','#ef4a2f','#b3180c']]:[0,0,'สุขสันต์วันลอยกระทง',['🪷','🌕'],['#a5b4fc','#6d7ef0','#3b47b5']];
+  const key=f?f[2]:'';if(key===decoKey)return;decoKey=key;
+  $('greet').textContent=key;
+  ['--g1','--g2','--g3'].forEach((v,i)=>f&&f[4]?document.documentElement.style.setProperty(v,f[4][i]):document.documentElement.style.removeProperty(v));
+  $('deco').replaceChildren(...(f?Array.from({length:10},(_,i)=>{const e=document.createElement('span');e.textContent=f[3][i%f[3].length];e.style.cssText=`left:${i*10+2}%;animation-delay:${-i*1.7%7}s`;return e}):[]));
+}
+function setting(id,key,def,apply){
+  const show=v=>{[...$(id).children].forEach(b=>b.className=b.dataset.v===v?'on':'');apply(v)};
+  [...$(id).children].forEach(b=>b.onclick=()=>{put(key,b.dataset.v);show(b.dataset.v)});
+  show(get(key)||def);
+}
+setting('mode','btc-mode','auto',v=>document.documentElement.dataset.theme=v);
+setting('fest','btc-fest','on',()=>festive());
+setInterval(festive,60000);
+
+const load=src=>new Promise((ok,no)=>document.head.append(Object.assign(document.createElement('script'),{src,onload:ok,onerror:no})));
+async function cloud(){
+  if(!window.FIREBASE_CONFIG)return;
+  try{for(const n of ['app','auth','firestore'])await load(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`)}
+  catch(e){$('who').textContent='เชื่อมต่อคลาวด์ไม่ได้';return}
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  const auth=firebase.auth();let stop;
+  auth.onAuthStateChanged(u=>{
+    if(stop)stop();ready=false;ref=null;
+    $('login').hidden=!!u;$('signout').hidden=!u;
+    $('who').textContent=u?`${u.email} · กำลังซิงก์…`:'เข้าสู่ระบบเพื่อเก็บข้อมูลไว้บนคลาวด์';
+    if(!u)return;
+    ref=firebase.firestore().doc('users/'+u.uid);
+    stop=ref.onSnapshot({includeMetadataChanges:true},snap=>{
+      if(snap.metadata.fromCache&&!ready)return;
+      const remote=snap.exists?JSON.parse(snap.data().data):null,owner=get('btc-owner');
+      if(owner&&owner!==u.uid){tx=[];put('btc-dirty','')}
+      let up=false;
+      if(!ready&&owner!==u.uid){
+        const k=t=>t.time?t.date+t.time+t.type+t.btc:t.id,have=new Set((remote||[]).map(k));
+        tx=[...(remote||[]),...tx.filter(t=>!have.has(k(t)))];up=true;
+      }else if(!remote||get('btc-dirty'))up=!ready;
+      else tx=remote;
+      put('btc-owner',u.uid);put(KEY,JSON.stringify(tx));ready=true;
+      if(up)push();
+      $('who').textContent=`${u.email} · ซิงก์แล้ว`;list();render();
+    },()=>$('who').textContent='ซิงก์ไม่ได้ ตรวจกฎของ Firestore');
   });
-
-  async function api(action, payload) {
-    const res = await fetch(store.get('url'), {
-      method: 'POST',
-      body: JSON.stringify({ key: store.get('key'), action, payload })
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error);
-    return json.data;
+  const enter=fn=>auth[fn]($('email').value.trim(),$('pass').value).then(()=>$('pass').value='').catch(e=>$('msg').textContent='ไม่สำเร็จ: '+e.code);
+  $('signin').onclick=()=>enter('signInWithEmailAndPassword');
+  $('signup').onclick=()=>enter('createUserWithEmailAndPassword');
+  $('signout').onclick=async()=>{
+    if(get('btc-dirty')){$('msg').textContent='ยังซิงก์ไม่ครบ ต่ออินเทอร์เน็ตก่อนออกจากระบบ';return}
+    await auth.signOut();tx=[];put(KEY,'[]');put('btc-owner','');list();render();
+  };
+}
+cloud();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+function rsiOf(c,n=14){
+  const out=Array(c.length).fill(null);let g=0,l=0;
+  for(let i=1;i<c.length;i++){
+    const d=c[i].close-c[i-1].close,up=Math.max(d,0),dn=Math.max(-d,0);
+    if(i<=n){g+=up/n;l+=dn/n}else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n}
+    if(i>=n)out[i]=l?100-100/(1+g/l):100;
   }
-
-  async function run(action, payload, done, box = 'msg') {
-    if (busy) return;
-    busy = true;
-    $(box).textContent = 'กำลังดำเนินการ…';
-    try {
-      const next = await api(action, payload);
-      if (!Array.isArray(next.entries)) throw new Error('กรุณาอัปเดต Apps Script');
-      data = next;
-      $(box).textContent = '';
-      if (done) done();
-      render();
-    } catch (e) {
-      $(box).textContent = 'ผิดพลาด: ' + e.message;
+  return out;
+}
+// จุดกลับตัว: ต่ำ/สูงสุดเทียบกับ 5 แท่งซ้ายขวา
+function pairDiv(c,r){
+  const found=[];
+  for(let i=1;i<c.length;i++){
+    if(r[i-1]===null)continue;
+    if(c[i].low<c[i-1].low&&r[i]>r[i-1])found.push({a:i-1,b:i,bull:true});
+    if(c[i].high>c[i-1].high&&r[i]<r[i-1])found.push({a:i-1,b:i,bull:false});
+  }
+  return found;
+}
+function divergences(c,r,w=5){
+  const found=[];
+  for(const [key,dir,bull] of [['low',1,true],['high',-1,false]]){
+    let prev=null;
+    for(let i=w;i<c.length-w;i++){
+      if(r[i]===null)continue;
+      let pivot=true;
+      for(let j=i-w;j<=i+w;j++)if(j!==i&&(c[j][key]-c[i][key])*dir<=0){pivot=false;break}
+      if(!pivot)continue;
+      if(prev!==null&&i-prev<=60&&(c[i][key]-c[prev][key])*dir<0&&(r[i]-r[prev])*dir>0)found.push({a:prev,b:i,bull});
+      prev=i;
     }
-    busy = false;
   }
-
-  function options(id, list) {
-    const old = $(id).value;
-    $(id).replaceChildren(...list.map(v => new Option(v, v)));
-    if (list.includes(old)) $(id).value = old;
+  return found.sort((x,y)=>x.b-y.b);
+}
+(()=>{
+  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,data=[],mode=get('btc-dmode')||'swing';
+  const seg=(id,v)=>[...$(id).children].forEach(b=>b.className=b.dataset.v===v?'on':'');
+  const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  function make(){
+    const L=LightweightCharts,opt={autoSize:true,timeScale:{timeVisible:true},rightPriceScale:{minimumWidth:72},handleScroll:{vertTouchDrag:false}};
+    const a=L.createChart($('priceBox'),opt),b=L.createChart($('rsiBox'),opt);
+    const candle=a.addCandlestickSeries(),rsi=b.addLineSeries({color:'#f7931a',lineWidth:2});
+    for(const price of [30,70])rsi.createPriceLine({price,color:'#888',lineStyle:2});
+    let lock=false;
+    for(const [x,y] of [[a,b],[b,a]])x.timeScale().subscribeVisibleLogicalRangeChange(v=>{if(v&&!lock){lock=true;y.timeScale().setVisibleLogicalRange(v);lock=false}});
+    ch={a,b,candle,rsi};
   }
-
-  function row(r) {
-    const box = el('div', '', 'row');
-    const label = r.date.slice(8) + '/' + r.date.slice(5, 7) + ' ' + r.category + (r.note ? ' · ' + r.note : '');
-    const edit = el('button', 'แก้ไข', 'del');
-    edit.style.color = 'var(--fg)';
-    edit.onclick = () => {
-      editing = r.id;
-      const names = data.budgets.map(b => b.name);
-      options('eCategory', names.includes(r.category) ? names : [r.category, ...names]);
-      options('ePayment', data.payments.includes(r.payment) ? data.payments : [r.payment, ...data.payments]);
-      $('eAmount').value = r.amount; $('eCategory').value = r.category;
-      $('ePayment').value = r.payment; $('eDate').value = r.date;
-      $('eNote').value = r.note; $('eMsg').textContent = '';
-      $('editor').showModal();
-    };
-    const del = el('button', 'ลบ', 'del');
-    del.onclick = () => {
-      if (confirm('ลบ ' + label + ' ' + baht(r.amount) + ' ฿ ?')) run('delete', r.id);
-    };
-    box.append(el('span', label), el('b', baht(r.amount) + ' ฿'), edit, del);
-    return box;
+  function theme(){
+    const o={layout:{background:{color:css('--card')},textColor:css('--mute')},grid:{vertLines:{color:css('--line')},horzLines:{color:css('--line')}}};
+    ch.a.applyOptions(o);ch.b.applyOptions(o);
+    ch.candle.applyOptions({upColor:css('--up'),downColor:css('--down'),wickUpColor:css('--up'),wickDownColor:css('--down'),borderVisible:false});
   }
-
-  function lists() {
-    const byDate = sorts[0].value === 'date';
-    const sorted = [...data.entries].sort((a, b) =>
-      (byDate ? b.date.localeCompare(a.date) : 0) || b.id - a.id);
-    $('recent').replaceChildren(...sorted.slice(0, 5).map(row));
-    $('list').replaceChildren(...sorted.map(row));
-    $('count').textContent = 'ทั้งหมด ' + sorted.length + ' รายการ';
-  }
-
-  // รอบงบ: วันที่ 25 ถึง 24 ของเดือนถัดไป
-  function cycle(today) {
-    const [y, m, d] = today.split('-').map(Number);
-    const first = m - 1 - (d < 25 ? 1 : 0);
-    const iso = (month, day) => new Date(Date.UTC(y, month, day)).toISOString().slice(0, 10);
-    return [iso(first, 25), iso(first + 1, 24)];
-  }
-  const color = used => used >= 1 ? '#ff6b57' : used >= 0.8 ? '#ff9f43' : 'var(--gold)';
-
-  function planTotal() {
-    const sum = [...document.querySelectorAll('#budgets input')].reduce((s, i) => s + (Number(i.value) || 0), 0);
-    $('planTotal').textContent = 'งบทั้งเดือน ' + baht(sum) + ' ฿';
-  }
-
-  function render() {
-    const names = data.budgets.map(b => b.name);
-    options('category', names);
-    options('payment', data.payments);
-    $('chips').replaceChildren(...names.map(name => {
-      const chip = el('button', (icons[name] || '🪙') + ' ' + name);
-      chip.type = 'button';
-      chip.setAttribute('aria-pressed', $('category').value === name);
-      chip.onclick = () => {
-        $('category').value = name;
-        [...$('chips').children].forEach(c => c.setAttribute('aria-pressed', c === chip));
-      };
-      return chip;
-    }));
-    if (!$('date').value || !$('amount').value) $('date').value = data.today;
-    const add = list => list.reduce((s, r) => s + r.amount, 0);
-    const [start, end] = cycle(data.today);
-    const current = data.entries.filter(r => r.date >= start && r.date <= end);
-    const total = add(current);
-    const short = d => Number(d.slice(8)) + '/' + Number(d.slice(5, 7));
-    $('period').textContent = 'ใช้ไปรอบนี้ (' + short(start) + ' – ' + short(end) + ')';
-    $('cycleText').textContent = 'รอบ ' + short(start) + ' – ' + short(end) + ' · ใช้ไป ' + baht(total) + ' ฿';
-    const budget = data.budgets.reduce((s, b) => s + b.budget, 0);
-    const used = budget ? total / budget : 0;
-    $('day').textContent = baht(add(data.entries.filter(r => r.date === data.today))) + ' ฿';
-    $('sum').textContent = baht(total) + ' / ' + baht(budget) + ' ฿';
-    $('bar').style.width = Math.min(100, used * 100) + '%';
-    $('bar').style.background = color(used);
-    $('save').disabled = false;
-    if (!dirty) {
-      $('budgets').replaceChildren(...data.budgets.flatMap(b => {
-        const input = el('input', '');
-        Object.assign(input, { type: 'number', inputMode: 'decimal', min: 0, value: b.budget, oninput: () => { dirty = true; planTotal(); } });
-        input.dataset.name = b.name;
-        const label = el('label', (icons[b.name] || '🪙') + ' ' + b.name);
-        label.append(input);
-        return [label];
-      }));
-      planTotal();
+  function draw(fit){
+    theme();
+    const r=rsiOf(data);
+    ch.candle.setData(data);
+    ch.rsi.setData(data.map((k,i)=>r[i]===null?{time:k.time}:{time:k.time,value:r[i]}));
+    lines.forEach(([c,l])=>c.removeSeries(l));lines=[];
+    // ไม่ใช้แท่งล่าสุดที่ยังไม่ปิด
+    const found=alerts?(mode==='pair'?pairDiv:divergences)(data.slice(0,-1),r):[];
+    const marks=val=>found.map(d=>({time:data[d.b].time,position:d.bull?'belowBar':'aboveBar',shape:d.bull?'arrowUp':'arrowDown',color:css(d.bull?'--up':'--down'),text:val?(d.bull?'Bull':'Bear'):''}));
+    ch.candle.setMarkers(marks(true));ch.rsi.setMarkers(marks(false));
+    for(const d of found.slice(-12))for(const [c,val] of [[ch.a,i=>d.bull?data[i].low:data[i].high],[ch.b,i=>r[i]]]){
+      const l=c.addLineSeries({color:css(d.bull?'--up':'--down'),lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+      l.setData([d.a,d.b].map(i=>({time:data[i].time,value:val(i)})));lines.push([c,l]);
     }
-    // ยอดที่ใช้ของแต่ละหมวดในรอบนี้
-    document.querySelectorAll('#budgets input').forEach(input => {
-      const b = data.budgets.find(x => x.name === input.dataset.name);
-      if (!b) return;
-      const spent = add(current.filter(r => r.category === b.name));
-      const left = b.budget - spent;
-      const ratio = b.budget ? spent / b.budget : (spent ? 1 : 0);
-      let info = input.parentElement.nextElementSibling;
-      if (!info || !info.classList.contains('stat')) {
-        info = el('div', '', 'stat');
-        input.parentElement.after(info);
+    const when=i=>new Date(data[i].time*1000).toLocaleString('th-TH',{timeZone:'UTC',dateStyle:'short',timeStyle:'short'});
+    $('div').replaceChildren(...found.slice(-3).reverse().map(d=>Object.assign(document.createElement('p'),{className:d.bull?'up':'down',textContent:`${d.bull?'▲ Bullish':'▼ Bearish'} divergence · ${when(d.b)}`})));
+    if(alerts&&!found.length)$('div').textContent='ยังไม่พบในช่วงที่แสดง';
+    const last=found.at(-1),id=last?data[last.b].time+String(last.bull):'';
+    if(seen!==null&&id&&id!==seen&&last.b>=data.length-8)$('msg').textContent=`พบ ${last.bull?'Bullish':'Bearish'} divergence (${tf})`;
+    seen=id;
+    if(fit)ch.a.timeScale().setVisibleLogicalRange({from:data.length-80,to:data.length+3});
+  }
+  const UNIT={m:6e4,h:36e5,d:864e5,w:6048e5};
+  const ms=v=>parseInt(v)*UNIT[v.slice(-1)];
+  // Binance ไม่มี M2 M4 M6 M10 M12 M20 จึงรวมจากแท่งเล็กกว่า
+  const BASE={'2m':'1m','4m':'1m','6m':'3m','10m':'5m','12m':'3m','20m':'5m'};
+  let loaded='',dirty=false,off=0;
+  async function refresh(fit){
+    if($('chart').hidden||document.hidden)return;
+    const n=++req,want=tf;
+    try{
+      if(!ch)make();
+      const res=await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${BASE[want]||want}&limit=1000`,{cache:'no-store'});
+      if(!res.ok)throw 0;
+      const j=await res.json();if(n!==req)return;
+      off=new Date().getTimezoneOffset()*60;
+      const out=[],p=ms(want);
+      for(const k of j){
+        const t=(BASE[want]?Math.floor(k[0]/p)*p:k[0]),time=t/1000-off,last=out.at(-1);
+        if(last&&last.time===time){last.high=Math.max(last.high,+k[2]);last.low=Math.min(last.low,+k[3]);last.close=+k[4]}
+        else out.push({time,open:+k[1],high:+k[2],low:+k[3],close:+k[4]});
       }
-      const fill = el('div', '');
-      fill.style.width = Math.min(100, ratio * 100) + '%';
-      fill.style.background = color(ratio);
-      const track = el('div', '', 'mini');
-      track.append(fill);
-      info.replaceChildren(el('div', 'ใช้ไป ' + baht(spent) + ' ฿ · ' +
-        (left >= 0 ? 'เหลือ ' + baht(left) : 'เกิน ' + baht(-left)) + ' ฿', 'used'), track);
-    });
-    lists();
-    $('setup').open = false;
+      if(BASE[want])out.shift();
+      data=out;loaded=want;draw(fit);$('cinfo').textContent='BTC/USDT · Binance · สด';
+    }catch(e){$('cinfo').textContent='โหลดกราฟไม่ได้ กำลังลองใหม่'}
   }
-
-  const read = p => ({
-    amount: $(p ? 'eAmount' : 'amount').value, category: $(p ? 'eCategory' : 'category').value,
-    payment: $(p ? 'ePayment' : 'payment').value, date: $(p ? 'eDate' : 'date').value,
-    note: $(p ? 'eNote' : 'note').value
-  });
-  $('save').onclick = () => run('add', read(), () => {
-    $('amount').value = $('note').value = '';
-    $('msg').textContent = 'บันทึกแล้ว ✓';
-  });
-  $('update').onclick = () => run('update', { id: editing, ...read('e') }, () => $('editor').close(), 'eMsg');
-  $('cancel').onclick = () => $('editor').close();
-  $('saveBudget').onclick = () => {
-    const values = {};
-    document.querySelectorAll('#budgets input').forEach(i => values[i.dataset.name] = i.value);
-    run('budget', values, () => { dirty = false; $('msg').textContent = 'บันทึกงบแล้ว ✓'; });
+  window.onTrade=(price,T)=>{
+    if(loaded!==tf||!data.length||$('chart').hidden)return;
+    let k=data.at(-1);
+    const p=ms(tf),start=(k.time+off)*1000;
+    if(T<start)return;
+    if(T>=start+p){
+      k={time:(start+Math.floor((T-start)/p)*p)/1000-off,open:price,high:price,low:price,close:price};
+      data.push(k);draw();return;
+    }
+    k.high=Math.max(k.high,price);k.low=Math.min(k.low,price);k.close=price;dirty=true;
   };
-  $('connect').onclick = () => {
-    store.set('url', $('url').value.trim());
-    store.set('key', $('key').value.trim());
-    run('get');
-  };
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && data && !$('editor').open) run('get');
-  });
-  if (store.get('url') && store.get('key')) run('get');
-  else $('setup').open = true;
+  setInterval(()=>{
+    if(!dirty||loaded!==tf||$('chart').hidden)return;
+    dirty=false;
+    const k=data.at(-1),r=rsiOf(data).at(-1);
+    ch.candle.update(k);if(r!==null)ch.rsi.update({time:k.time,value:r});
+  },100);
+  document.addEventListener('visibilitychange',()=>refresh());
+  const change=()=>{seen=null;refresh(true)};
+  [...$('tf').children].forEach(b=>b.onclick=()=>{tf=b.dataset.v;put('btc-tf',tf);seg('tf',tf);change()});
+  [...$('alert').children].forEach(b=>b.onclick=()=>{alerts=b.dataset.v==='on';put('btc-alert',b.dataset.v);seg('alert',b.dataset.v);seen=null;refresh()});
+  [...$('dmode').children].forEach(b=>b.onclick=()=>{mode=b.dataset.v;put('btc-dmode',mode);seg('dmode',mode);seen=null;refresh()});
+  seg('dmode',mode);seg('tf',tf);seg('alert',alerts?'on':'off');
+  document.querySelector('nav [data-p=chart]').addEventListener('click',()=>refresh(!data.length));
+  setInterval(refresh,60000);
+})();
 </script>
 </body>
 </html>
