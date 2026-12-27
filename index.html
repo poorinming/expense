@@ -69,6 +69,9 @@
   #cancel { width: 100%; height: 48px; margin-top: 8px; border-radius: 18px; background: var(--bg); }
   #update, #saveBudget { width: 100%; height: 54px; border-radius: 18px; background: var(--green);
     color: #fff; font-weight: 700; }
+  .used { font-size: 14px; margin: -2px 4px 0; }
+  .mini { height: 8px; border-radius: 9px; background: var(--bg); margin: 6px 0 16px; overflow: hidden; }
+  .mini div { height: 100%; }
 </style>
 </head>
 <body>
@@ -82,7 +85,7 @@
   <main id="home">
     <section class="hero">
       <div>ใช้ไปวันนี้</div><div id="day">…</div>
-      <div>ใช้ไปเดือนนี้</div><div id="sum">…</div>
+      <div id="period">ใช้ไปรอบนี้</div><div id="sum">…</div>
       <div class="track"><div id="bar"></div></div>
     </section>
     <section class="card" style="margin-bottom:18px">
@@ -106,6 +109,7 @@
   <main id="plan" hidden>
     <section class="card">
       <h3 id="planTotal">งบทั้งเดือน</h3>
+      <div id="cycleText" style="margin:0 4px 12px;color:var(--mute)"></div>
       <div id="budgets"></div>
       <button id="saveBudget" type="button">บันทึกงบ</button>
     </section>
@@ -231,6 +235,15 @@
     $('count').textContent = 'ทั้งหมด ' + sorted.length + ' รายการ';
   }
 
+  // รอบงบ: วันที่ 25 ถึง 24 ของเดือนถัดไป
+  function cycle(today) {
+    const [y, m, d] = today.split('-').map(Number);
+    const first = m - 1 - (d < 25 ? 1 : 0);
+    const iso = (month, day) => new Date(Date.UTC(y, month, day)).toISOString().slice(0, 10);
+    return [iso(first, 25), iso(first + 1, 24)];
+  }
+  const color = used => used >= 1 ? '#ff6b57' : used >= 0.8 ? '#ff9f43' : 'var(--gold)';
+
   function planTotal() {
     const sum = [...document.querySelectorAll('#budgets input')].reduce((s, i) => s + (Number(i.value) || 0), 0);
     $('planTotal').textContent = 'งบทั้งเดือน ' + baht(sum) + ' ฿';
@@ -252,13 +265,18 @@
     }));
     if (!$('date').value || !$('amount').value) $('date').value = data.today;
     const add = list => list.reduce((s, r) => s + r.amount, 0);
-    const total = add(data.entries.filter(r => r.date.slice(0, 7) === data.today.slice(0, 7)));
+    const [start, end] = cycle(data.today);
+    const current = data.entries.filter(r => r.date >= start && r.date <= end);
+    const total = add(current);
+    const short = d => Number(d.slice(8)) + '/' + Number(d.slice(5, 7));
+    $('period').textContent = 'ใช้ไปรอบนี้ (' + short(start) + ' – ' + short(end) + ')';
+    $('cycleText').textContent = 'รอบ ' + short(start) + ' – ' + short(end) + ' · ใช้ไป ' + baht(total) + ' ฿';
     const budget = data.budgets.reduce((s, b) => s + b.budget, 0);
     const used = budget ? total / budget : 0;
     $('day').textContent = baht(add(data.entries.filter(r => r.date === data.today))) + ' ฿';
     $('sum').textContent = baht(total) + ' / ' + baht(budget) + ' ฿';
     $('bar').style.width = Math.min(100, used * 100) + '%';
-    $('bar').style.background = used >= 1 ? '#ff6b57' : used >= 0.8 ? '#ff9f43' : 'var(--gold)';
+    $('bar').style.background = color(used);
     $('save').disabled = false;
     if (!dirty) {
       $('budgets').replaceChildren(...data.budgets.flatMap(b => {
@@ -271,6 +289,26 @@
       }));
       planTotal();
     }
+    // ยอดที่ใช้ของแต่ละหมวดในรอบนี้
+    document.querySelectorAll('#budgets input').forEach(input => {
+      const b = data.budgets.find(x => x.name === input.dataset.name);
+      if (!b) return;
+      const spent = add(current.filter(r => r.category === b.name));
+      const left = b.budget - spent;
+      const ratio = b.budget ? spent / b.budget : (spent ? 1 : 0);
+      let info = input.parentElement.nextElementSibling;
+      if (!info || !info.classList.contains('stat')) {
+        info = el('div', '', 'stat');
+        input.parentElement.after(info);
+      }
+      const fill = el('div', '');
+      fill.style.width = Math.min(100, ratio * 100) + '%';
+      fill.style.background = color(ratio);
+      const track = el('div', '', 'mini');
+      track.append(fill);
+      info.replaceChildren(el('div', 'ใช้ไป ' + baht(spent) + ' ฿ · ' +
+        (left >= 0 ? 'เหลือ ' + baht(left) : 'เกิน ' + baht(-left)) + ' ฿', 'used'), track);
+    });
     lists();
     $('setup').open = false;
   }
