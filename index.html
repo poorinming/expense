@@ -55,29 +55,72 @@
   .del { padding: 8px 12px; border-radius: 99px; background: var(--bg); color: #d64533; font-size: 14px; }
   summary { margin: 18px 4px 10px; color: var(--mute); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  nav { display: flex; gap: 6px; margin-bottom: 14px; }
+  nav button { flex: 1; height: 42px; border-radius: 99px; }
+  nav button[aria-selected="true"] { background: var(--green); color: #fff; font-weight: 700; }
+  [hidden] { display: none !important; }
+  .row span { flex: 1; min-width: 0; }
+  .row { gap: 8px; }
+  .sort { height: 44px; background: var(--card); }
+  label { display: block; margin: 4px 2px; color: var(--mute); }
+  dialog { margin: auto; width: min(92vw, 400px); border: 0; border-radius: 24px; padding: 18px;
+    background: var(--card); color: var(--fg); }
+  dialog::backdrop { background: #0008; }
+  #cancel { width: 100%; height: 48px; margin-top: 8px; border-radius: 18px; background: var(--bg); }
+  #update, #saveBudget { width: 100%; height: 54px; border-radius: 18px; background: var(--green);
+    color: #fff; font-weight: 700; }
 </style>
 </head>
 <body>
   <header><img src="icon.png" alt=""><b>รายจ่าย</b><button id="mode" type="button">🌙 มืด</button></header>
-  <section class="hero">
-    <div>ใช้ไปวันนี้</div>
-    <div id="day">…</div>
-    <div>ใช้ไปเดือนนี้</div>
-    <div id="sum">…</div>
-    <div class="track"><div id="bar"></div></div>
-  </section>
-  <section class="card">
-    <input id="amount" type="number" inputmode="decimal" step="0.01" placeholder="0 ฿" aria-label="จำนวนเงิน">
-    <div id="chips"></div>
-    <select id="category"></select>
-    <select id="payment" aria-label="วิธีจ่าย"></select>
-    <input id="date" type="date" aria-label="วันที่">
-    <input id="note" placeholder="โน้ต (ไม่บังคับ)">
-    <button id="save" type="button" disabled>บันทึก</button>
-  </section>
+  <nav>
+    <button type="button" data-tab="home" aria-selected="true">บันทึก</button>
+    <button type="button" data-tab="all" aria-selected="false">ทั้งหมด</button>
+    <button type="button" data-tab="plan" aria-selected="false">งบ</button>
+  </nav>
   <div id="msg" role="status"></div>
-  <h3>รายการล่าสุด</h3>
-  <div id="recent"></div>
+  <main id="home">
+    <section class="hero">
+      <div>ใช้ไปวันนี้</div><div id="day">…</div>
+      <div>ใช้ไปเดือนนี้</div><div id="sum">…</div>
+      <div class="track"><div id="bar"></div></div>
+    </section>
+    <section class="card" style="margin-bottom:18px">
+      <input id="amount" type="number" inputmode="decimal" step="0.01" placeholder="0 ฿" aria-label="จำนวนเงิน">
+      <div id="chips"></div>
+      <select id="category"></select>
+      <select id="payment" aria-label="วิธีจ่าย"></select>
+      <input id="date" type="date" aria-label="วันที่">
+      <input id="note" placeholder="โน้ต (ไม่บังคับ)">
+      <button id="save" type="button" disabled>บันทึก</button>
+    </section>
+    <h3>รายการล่าสุด</h3>
+    <select class="sort" aria-label="เรียงลำดับ"></select>
+    <div id="recent"></div>
+  </main>
+  <main id="all" hidden>
+    <h3 id="count">ทั้งหมด</h3>
+    <select class="sort" aria-label="เรียงลำดับ"></select>
+    <div id="list"></div>
+  </main>
+  <main id="plan" hidden>
+    <section class="card">
+      <h3 id="planTotal">งบทั้งเดือน</h3>
+      <div id="budgets"></div>
+      <button id="saveBudget" type="button">บันทึกงบ</button>
+    </section>
+  </main>
+  <dialog id="editor">
+    <h3>แก้ไขรายการ</h3>
+    <input id="eAmount" type="number" inputmode="decimal" step="0.01" aria-label="จำนวนเงิน">
+    <select id="eCategory" aria-label="หมวดหมู่" style="display:block"></select>
+    <select id="ePayment" aria-label="วิธีจ่าย"></select>
+    <input id="eDate" type="date" aria-label="วันที่">
+    <input id="eNote" placeholder="โน้ต">
+    <button id="update" type="button">บันทึกการแก้ไข</button>
+    <button id="cancel" type="button">ยกเลิก</button>
+    <div id="eMsg" role="status"></div>
+  </dialog>
   <details id="setup">
     <summary>ตั้งค่าการเชื่อมต่อ</summary>
     <input id="url" placeholder="ลิงก์ Web app (ลงท้าย /exec)">
@@ -87,13 +130,43 @@
 <script>
   const $ = id => document.getElementById(id);
   const baht = n => n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
-  let ready = false;
+  const icons = { 'อาหาร': '🍜', 'เดินทาง': '🚌', 'ที่พัก/ค่าน้ำไฟ': '🏠', 'ของใช้': '🧴', 'สุขภาพ': '💊', 'บันเทิง': '🎬' };
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
   };
+  const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
+  const sorts = [...document.querySelectorAll('.sort')];
+  let data = null, busy = false, editing = null, dirty = false;
+
+  function paint(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('mode').textContent = theme === 'dark' ? '☀️ สว่าง' : '🌙 มืด';
+  }
+  paint(store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('mode').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    paint(next); store.set('theme', next);
+  };
+
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('main').forEach(m => m.hidden = m.id !== b.dataset.tab);
+    $('msg').textContent = '';
+  });
+
+  sorts.forEach(s => {
+    s.add(new Option('เรียงตามวันที่', 'date'));
+    s.add(new Option('เรียงตามลำดับการบันทึก', 'saved'));
+    s.value = store.get('sort') || 'date';
+    s.onchange = () => {
+      store.set('sort', s.value);
+      sorts.forEach(x => x.value = s.value);
+      if (data) lists();
+    };
+  });
+
   async function api(action, payload) {
-    // ส่งเป็นข้อความธรรมดา เพื่อไม่ให้เบราว์เซอร์ส่งคำขอ preflight ที่ Apps Script ไม่รองรับ
     const res = await fetch(store.get('url'), {
       method: 'POST',
       body: JSON.stringify({ key: store.get('key'), action, payload })
@@ -103,103 +176,130 @@
     return json.data;
   }
 
-  function paint(theme) {
-    document.documentElement.dataset.theme = theme;
-    $('mode').textContent = theme === 'dark' ? '☀️ สว่าง' : '🌙 มืด';
-  }
-  let chosen = null;
-  paint(store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  $('mode').onclick = () => {
-    chosen = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    paint(chosen);
-    store.set('theme', chosen);
-  };
-
-  function fill(id, list) {
-    list.forEach(v => $(id).add(new Option(v, v)));
-  }
-  function show(data) {
-    if (!ready) {
-      fill('category', data.categories);
-      fill('payment', data.payments);
-      const icons = { 'อาหาร': '🍜', 'เดินทาง': '🚌', 'ที่พัก/ค่าน้ำไฟ': '🏠', 'ของใช้': '🧴',
-        'สุขภาพ': '💊', 'บันเทิง': '🎬' };
-      $('chips').replaceChildren(...data.categories.map((name, i) => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.textContent = (icons[name] || '🪙') + ' ' + name;
-        chip.setAttribute('aria-pressed', i === 0);
-        chip.onclick = () => {
-          $('category').value = name;
-          [...$('chips').children].forEach(c => c.setAttribute('aria-pressed', c === chip));
-        };
-        return chip;
-      }));
-      ready = true;
+  async function run(action, payload, done, box = 'msg') {
+    if (busy) return;
+    busy = true;
+    $(box).textContent = 'กำลังดำเนินการ…';
+    try {
+      const next = await api(action, payload);
+      if (!Array.isArray(next.entries)) throw new Error('กรุณาอัปเดต Apps Script');
+      data = next;
+      $(box).textContent = '';
+      if (done) done();
+      render();
+    } catch (e) {
+      $(box).textContent = 'ผิดพลาด: ' + e.message;
     }
+    busy = false;
+  }
+
+  function options(id, list) {
+    const old = $(id).value;
+    $(id).replaceChildren(...list.map(v => new Option(v, v)));
+    if (list.includes(old)) $(id).value = old;
+  }
+
+  function row(r) {
+    const box = el('div', '', 'row');
+    const label = r.date.slice(8) + '/' + r.date.slice(5, 7) + ' ' + r.category + (r.note ? ' · ' + r.note : '');
+    const edit = el('button', 'แก้ไข', 'del');
+    edit.style.color = 'var(--fg)';
+    edit.onclick = () => {
+      editing = r.id;
+      const names = data.budgets.map(b => b.name);
+      options('eCategory', names.includes(r.category) ? names : [r.category, ...names]);
+      options('ePayment', data.payments.includes(r.payment) ? data.payments : [r.payment, ...data.payments]);
+      $('eAmount').value = r.amount; $('eCategory').value = r.category;
+      $('ePayment').value = r.payment; $('eDate').value = r.date;
+      $('eNote').value = r.note; $('eMsg').textContent = '';
+      $('editor').showModal();
+    };
+    const del = el('button', 'ลบ', 'del');
+    del.onclick = () => {
+      if (confirm('ลบ ' + label + ' ' + baht(r.amount) + ' ฿ ?')) run('delete', r.id);
+    };
+    box.append(el('span', label), el('b', baht(r.amount) + ' ฿'), edit, del);
+    return box;
+  }
+
+  function lists() {
+    const byDate = sorts[0].value === 'date';
+    const sorted = [...data.entries].sort((a, b) =>
+      (byDate ? b.date.localeCompare(a.date) : 0) || b.id - a.id);
+    $('recent').replaceChildren(...sorted.slice(0, 5).map(row));
+    $('list').replaceChildren(...sorted.map(row));
+    $('count').textContent = 'ทั้งหมด ' + sorted.length + ' รายการ';
+  }
+
+  function planTotal() {
+    const sum = [...document.querySelectorAll('#budgets input')].reduce((s, i) => s + (Number(i.value) || 0), 0);
+    $('planTotal').textContent = 'งบทั้งเดือน ' + baht(sum) + ' ฿';
+  }
+
+  function render() {
+    const names = data.budgets.map(b => b.name);
+    options('category', names);
+    options('payment', data.payments);
+    $('chips').replaceChildren(...names.map(name => {
+      const chip = el('button', (icons[name] || '🪙') + ' ' + name);
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', $('category').value === name);
+      chip.onclick = () => {
+        $('category').value = name;
+        [...$('chips').children].forEach(c => c.setAttribute('aria-pressed', c === chip));
+      };
+      return chip;
+    }));
     if (!$('date').value || !$('amount').value) $('date').value = data.today;
-    $('day').textContent = baht(data.todayTotal) + ' ฿';
-    const used = data.budget ? data.total / data.budget : 0;
+    const add = list => list.reduce((s, r) => s + r.amount, 0);
+    const total = add(data.entries.filter(r => r.date.slice(0, 7) === data.today.slice(0, 7)));
+    const budget = data.budgets.reduce((s, b) => s + b.budget, 0);
+    const used = budget ? total / budget : 0;
+    $('day').textContent = baht(add(data.entries.filter(r => r.date === data.today))) + ' ฿';
+    $('sum').textContent = baht(total) + ' / ' + baht(budget) + ' ฿';
     $('bar').style.width = Math.min(100, used * 100) + '%';
     $('bar').style.background = used >= 1 ? '#ff6b57' : used >= 0.8 ? '#ff9f43' : 'var(--gold)';
-    $('sum').textContent = baht(data.total) + ' / ' + baht(data.budget) + ' ฿';
-    $('recent').replaceChildren(...data.recent.map(r => {
-      const row = document.createElement('div');
-      row.className = 'row';
-      const left = document.createElement('span');
-      left.textContent = r.date + ' ' + r.category + (r.note ? ' · ' + r.note : '');
-      const right = document.createElement('b');
-      right.textContent = baht(r.amount) + ' ฿';
-      left.style.flex = '1';
-      const del = document.createElement('button');
-      del.textContent = 'ลบ';
-      del.className = 'del';
-      del.onclick = () => {
-        if (!confirm('ลบ ' + left.textContent + ' ' + right.textContent + ' ?')) return;
-        del.disabled = true;
-        $('msg').textContent = 'กำลังลบ…';
-        api('delete', r.id).then(d => {
-          show(d);
-          $('msg').textContent = 'ลบแล้ว ✓';
-        }).catch(e => { del.disabled = false; fail(e); });
-      };
-      row.append(left, right, del);
-      return row;
-    }));
     $('save').disabled = false;
-  }
-  function fail(e) {
-    $('msg').textContent = 'ผิดพลาด: ' + e.message;
-    $('save').disabled = !ready;
-  }
-  $('save').onclick = () => {
-    if (!(Number($('amount').value) > 0)) { $('msg').textContent = 'ใส่จำนวนเงินก่อน'; return; }
-    if (!$('date').value) { $('msg').textContent = 'เลือกวันที่ก่อน'; return; }
-    $('save').disabled = true;
-    $('msg').textContent = 'กำลังบันทึก…';
-    const e = {};
-    ['amount', 'category', 'payment', 'date', 'note'].forEach(k => e[k] = $(k).value);
-    api('add', e).then(data => {
-      $('amount').value = $('note').value = '';
-      show(data);
-      $('msg').textContent = 'บันทึกแล้ว ✓';
-    }).catch(fail);
-  };
-  const load = () => api('get').then(d => {
-    show(d);
-    $('msg').textContent = '';
+    if (!dirty) {
+      $('budgets').replaceChildren(...data.budgets.flatMap(b => {
+        const input = el('input', '');
+        Object.assign(input, { type: 'number', inputMode: 'decimal', min: 0, value: b.budget, oninput: () => { dirty = true; planTotal(); } });
+        input.dataset.name = b.name;
+        const label = el('label', (icons[b.name] || '🪙') + ' ' + b.name);
+        label.append(input);
+        return [label];
+      }));
+      planTotal();
+    }
+    lists();
     $('setup').open = false;
-  }).catch(fail);
+  }
+
+  const read = p => ({
+    amount: $(p ? 'eAmount' : 'amount').value, category: $(p ? 'eCategory' : 'category').value,
+    payment: $(p ? 'ePayment' : 'payment').value, date: $(p ? 'eDate' : 'date').value,
+    note: $(p ? 'eNote' : 'note').value
+  });
+  $('save').onclick = () => run('add', read(), () => {
+    $('amount').value = $('note').value = '';
+    $('msg').textContent = 'บันทึกแล้ว ✓';
+  });
+  $('update').onclick = () => run('update', { id: editing, ...read('e') }, () => $('editor').close(), 'eMsg');
+  $('cancel').onclick = () => $('editor').close();
+  $('saveBudget').onclick = () => {
+    const values = {};
+    document.querySelectorAll('#budgets input').forEach(i => values[i.dataset.name] = i.value);
+    run('budget', values, () => { dirty = false; $('msg').textContent = 'บันทึกงบแล้ว ✓'; });
+  };
   $('connect').onclick = () => {
     store.set('url', $('url').value.trim());
     store.set('key', $('key').value.trim());
-    $('msg').textContent = 'กำลังเชื่อมต่อ…';
-    load();
+    run('get');
   };
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && ready && !$('save').disabled) load();
+    if (!document.hidden && data && !$('editor').open) run('get');
   });
-  if (store.get('url') && store.get('key')) load();
+  if (store.get('url') && store.get('key')) run('get');
   else $('setup').open = true;
 </script>
 </body>
