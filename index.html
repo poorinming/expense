@@ -135,7 +135,8 @@
 <script>
   const $ = id => document.getElementById(id);
   const baht = n => n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
-  const icons = { 'อาหาร': '🍜', 'เดินทาง': '🚌', 'ที่พัก/ค่าน้ำไฟ': '🏠', 'ของใช้': '🧴', 'สุขภาพ': '💊', 'บันเทิง': '🎬' };
+  const icons = { 'อาหาร': '🍜', 'เดินทาง': '🚌', 'ที่พัก/ค่าน้ำไฟ': '🏠', 'ของใช้': '🧴', 'สุขภาพ': '💊', 'บันเทิง': '🎬', 'ค่าโทรศัพท์': '📱', 'อื่นๆ': '🪙' };
+  const daily = ['อาหาร', 'เดินทาง', 'อื่นๆ', 'ของใช้', 'สุขภาพ', 'บันเทิง'];
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -270,8 +271,8 @@
     const current = data.entries.filter(r => r.date >= start && r.date <= end);
     const total = add(current);
     const days = (Date.parse(data.today) - Date.parse(start)) / 86400000 + 1;
-    const average = add(current.filter(r => r.date <= data.today)) / days;
-    $('avg').textContent = 'เฉลี่ยวันละ ' + baht(average) + ' ฿ (' + days + ' วัน)';
+    const average = add(current.filter(r => r.date <= data.today && daily.includes(r.category))) / days;
+    $('avg').textContent = 'เฉลี่ยวันละ ' + baht(average) + ' ฿ (' + days + ' วัน · ไม่รวมที่พักและโทรศัพท์)';
     const short = d => Number(d.slice(8)) + '/' + Number(d.slice(5, 7));
     $('period').textContent = 'ใช้ไปรอบนี้ (' + short(start) + ' – ' + short(end) + ')';
     $('cycleText').textContent = 'รอบ ' + short(start) + ' – ' + short(end) + ' · ใช้ไป ' + baht(total) + ' ฿';
