@@ -87,6 +87,7 @@
       <div>ใช้ไปวันนี้</div><div id="day">…</div>
       <div id="period">ใช้ไปรอบนี้</div><div id="sum">…</div>
       <div class="track"><div id="bar"></div></div>
+      <div id="avg" style="margin-top:12px"></div>
     </section>
     <section class="card" style="margin-bottom:18px">
       <input id="amount" type="number" inputmode="decimal" step="0.01" placeholder="0 ฿" aria-label="จำนวนเงิน">
@@ -268,6 +269,9 @@
     const [start, end] = cycle(data.today);
     const current = data.entries.filter(r => r.date >= start && r.date <= end);
     const total = add(current);
+    const days = (Date.parse(data.today) - Date.parse(start)) / 86400000 + 1;
+    const average = add(current.filter(r => r.date <= data.today)) / days;
+    $('avg').textContent = 'เฉลี่ยวันละ ' + baht(average) + ' ฿ (' + days + ' วัน)';
     const short = d => Number(d.slice(8)) + '/' + Number(d.slice(5, 7));
     $('period').textContent = 'ใช้ไปรอบนี้ (' + short(start) + ' – ' + short(end) + ')';
     $('cycleText').textContent = 'รอบ ' + short(start) + ' – ' + short(end) + ' · ใช้ไป ' + baht(total) + ' ฿';
